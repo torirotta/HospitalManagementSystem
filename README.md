@@ -13,3 +13,12 @@ Console Java project which allows users to manage the list of all present doctor
 - **Language:** Java 17+
 - **IDE:** IntelliJ IDEA
 - **Data Storage:** Java Serialization API
+
+## 📂 Branches Structure
+- `main` — Base ver. (Lab #2)
+- `lab3` — Modified.
+
+## ⚙️ How To Run?
+1. Clone the repository: `git clone https://github.com`
+2. Open in IntelliJ IDEA.
+3. Run `Main`.
