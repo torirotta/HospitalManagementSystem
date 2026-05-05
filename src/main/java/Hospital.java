@@ -1,11 +1,39 @@
 import java.io.*;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Comparator;
+import java.text.SimpleDateFormat;
+import java.util.*;
+import java.util.stream.Collectors;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public class Hospital {
-    private List<Person> people = new ArrayList();
+    private List<Person> people = new ArrayList<>();
     private final String FILE_NAME = "/Users/torirotta/Documents/2 курс/4 семестр/Java Projects/Hospital.dat";
+    //private final String LOG_FILE = "/Users/torirotta/Documents/2 курс/4 семестр/Java Projects/hospital_log.txt";
+    // Журнал операций, хранится в LinkedList
+    private LinkedList<String> operationLog = new LinkedList<>();
+    private static final Logger logger = LogManager.getLogger(Hospital.class);
+    private void log(String action) {
+        String timestamp = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
+        String logEntry = timestamp + " - " + action;
+        // Сохранение в коллекцию LinkedList
+        operationLog.add(logEntry);
+        // Запись в файл
+        logger.info(action);
+        // Последние 100 действий, чтобы не нагружать память
+        if (operationLog.size() > 100) {
+            operationLog.removeFirst();
+        }
+    }
+
+    // Журнал операций
+    //private void log(String action) {
+    //    try (FileWriter fw = new FileWriter(LOG_FILE, true)) {
+    //        fw.write(new Date() + " - " + action + "\n");
+    //    } catch (IOException e) {
+    //        System.out.println("Ошибка записи в журнал.");
+    //    }
+    //}
     // Меню
     public void PrintMenu()
     {
@@ -31,6 +59,7 @@ public class Hospital {
     // Вывести всех людей на экран
     public void PrintAll()
     {
+        log("Вывод всех людей на экран.");
         if(people.isEmpty()) { System.out.println("Список пуст!"); }
         else {
             for(int i = 0; i < people.size(); i++)
@@ -43,20 +72,31 @@ public class Hospital {
     }
     // Добавить
     public void AddPerson(Person person)
-    { people.add(person); }
+    {
+        log("Добавление человека " + person.GetName());
+        people.add(person);
+        logger.info("Добавлен новый объект: {} - {}", person.getClass().getSimpleName(), person.GetName());
+    }
     // Удалить
     public void DeletePerson(int index)
     {
         if(index >= 0 && index < people.size())
         {
-            System.out.println("Удален: " + people.get(index).GetName());
+            log("Удаление человека " + people.get(index).GetName());
+            logger.info("Из списка удалён объект: {} - {}", people.get(index).getClass().getSimpleName(), people.get(index).GetName());
             people.remove(index);
         }
-        else System.out.println("Некорректный индекс!");
+        else logger.warn("Введён неверный индекс для удаления объекта!");
     }
-    // Редактирование (вставляет новый, измененный объект вместо того, что по индексу)
+    // Редактирование (вставляет новый, измененный объект, вместо того, что по индексу)
     public void EditPerson(int index, Person person)
-    { people.set(index, person); }
+    {
+        if(index >= 0 && index < people.size())
+        {
+            logger.info("Объект с индексом {} отредактирован!", index);
+            people.set(index, person);
+        } else logger.warn("Введён неверный индекс для редактирования объекта!");
+    }
     // Поиск по имени
     public Person SearchByName(String name)
     {
@@ -65,17 +105,19 @@ public class Hospital {
         {
             if(person.GetName().equals(name))
             {
+                logger.info("Объект с именем {} найден!", name);
                 found = true;
                 return person;
             }
         }
         if(!found)
-            System.out.println("Человек с таким именем не найден!");
+            logger.warn("Человек с именем {} не найден!", name);
         return null;
     }
     // Фильтрация по типу объекта
     public void FilterByRole(String role)
     {
+        logger.info("Запущен фильтр по типу: {}", role);
         boolean found = false;
         for(Person person : people)
         {
@@ -94,47 +136,101 @@ public class Hospital {
                 found = true;
             }
         }
-        if(!found) System.out.println("Людей с такой ролью нет!");
+        if(!found) logger.warn("Людей с ролью {} нет!", role);
     }
-    // Фильтр по возрасту
-    public void FilterByAge(short minAge, short maxAge)
-    {
-        boolean found = false;
-        for(Person person : people)
-        {
-            if(person.GetAge() >= minAge && person.GetAge() <= maxAge)
-            {
-                person.PrintInfo();
-                found = true;
-            }
-        }
-        if(!found) System.out.println("Люди с таким возрастом не найдены!");
+    // Фильтр по возрасту (старый)
+    //public void FilterByAge(short minAge, short maxAge)
+    //{
+    //    logger.info("Запущен фильтр по возрастам: {} – {}", minAge, maxAge);
+    //    if(maxAge<minAge || minAge < 0 || maxAge < 0) { logger.warn("Некорректные значения возрастов!"); return; }
+    //    boolean found = false;
+    //    for(Person person : people)
+    //    {
+    //        if(person.GetAge() >= minAge && person.GetAge() <= maxAge)
+    //        {
+    //            person.PrintInfo();
+    //            found = true;
+    //        }
+    //    }
+    //    if(!found) logger.warn("Люди с таким возрастом не найдены!");
+    //}
+    // Фильтр по возрасту через StreamAPI
+    public void FilterByAge(short minAge, short maxAge) {
+        logger.info("Запущен StreamAPI фильтр по возрастам: {} – {}", minAge, maxAge);
+        List<Person> foundPeople = people.stream()
+                .filter(p -> p.GetAge() >= minAge && p.GetAge() <= maxAge)
+                .toList();
+        if (foundPeople.isEmpty()) {logger.warn("Люди с таким возрастом не найдены!"); }
+        else { foundPeople.forEach(Person::PrintInfo); }
     }
+
     // Фильтр по отделению
     public void FilterByDepartment(String department)
     {
+        logger.info("Запущен фильтр по отделению: {}", department);
         boolean found = false;
         for(Person person : people)
         {
-            if(person.GetDepartment().equals(department))
+            if(person instanceof MedicalPerson)
             {
-                person.PrintInfo();
-                found = true;
+                if(((MedicalPerson)person).GetDepartment().equals(department)) {
+                    person.PrintInfo();
+                    found = true;
+                }
             }
         }
-        if(!found) System.out.println("Люди с таким отделением не найдены!");
+        if(!found) logger.warn("Медработники с таким отделением не найдены!");
     }
+    // Фильтр по диагнозу
+    public void FilterByIllness(String illness) {
+        logger.info("Запущен фильтр по диагнозу: {}", illness);
+        boolean found = false;
+        for (Person person : people) {
+            if (person instanceof Patient) {
+                if (((Patient) person).GetIllness().equalsIgnoreCase(illness)) {
+                    person.PrintInfo();
+                    found = true;
+                }
+            }
+        }
+        if (!found) logger.warn("Пациентов с таким диагнозом не найдено.");
+    }
+
+    // Комбинированный фильтр по роли, возрасту, отделению
+    public void MixedFilter(String role, String department, short minAge, short maxAge)
+    {
+        logger.info("Начат комбинированный фильтр по роли - {}, отделению - {}, возрастам {}-{}", role, department, minAge, maxAge);
+        boolean found = false;
+        if(role.equalsIgnoreCase("Пациент")){
+            System.out.println("У объектов роли Пациент отсутствует отделение! Пожалуйста, введите другую роль.");
+            return;
+        }
+        for(Person person : people)
+        {
+            if(role.equalsIgnoreCase("Доктор") && person instanceof Doctor){
+                if(((Doctor) person).GetDepartment().equalsIgnoreCase(department) && person.GetAge() >= minAge && person.GetAge() <= maxAge)
+                {
+                    person.PrintInfo();
+                    found = true;
+                }
+            }
+            else if(role.equalsIgnoreCase("Медработник") && person instanceof Nurse)
+            {
+                if(((Nurse) person).GetDepartment().equalsIgnoreCase(department) && person.GetAge() >= minAge && person.GetAge()<=maxAge)
+                {
+                    person.PrintInfo();
+                    found = true;
+                }
+            }
+        }
+        if(!found) logger.warn("Фильтр не нашел людей с такими параметрами!");
+    }
+
     // Сортировка по имени
     public void SortByName()
     {
         people.sort(Comparator.comparing(Person::GetName));
-        System.out.println("Список отсортирован по имени!");
-    }
-    // Сортировка по отделению
-    public void SortByDepartment()
-    {
-        people.sort(Comparator.comparing(Person::GetDepartment));
-        System.out.println("Список отсортирован по отделению!");
+        logger.info("Список отсортирован по имени!");
     }
     // Статистика по ролям
     public void ShowStatistics()
@@ -152,17 +248,40 @@ public class Hospital {
         System.out.println("Количество пациентов: " + countPatients);
         System.out.println("Общее количество людей: " + people.size());
     }
+    // Статистика по отделениям
+    public void DepartmentStats() {
+        // Список всех уникальных названий отделений
+        List<String> departments = new ArrayList<>();
+        for (Person person : people) {
+            if (person instanceof MedicalPerson) {
+                String dep = ((MedicalPerson) person).GetDepartment();
+                if (!departments.contains(dep)) {
+                    departments.add(dep);
+                }
+            }
+        }
+        System.out.println("Статистика по отделениям:");
+        for (String deptName : departments) {
+            int count = 0;
+            for (Person p : people) {
+                if (p instanceof MedicalPerson && ((MedicalPerson) p).GetDepartment().equals(deptName))
+                    count++;
+            }
+            System.out.print(deptName + ": ");
+            System.out.print(count);
+            System.out.println(" человек.");
+        }
+    }
+
     // Сохранение данных в файл
     public void SaveToFile()
     {
         try(ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(FILE_NAME)))
         {
             oos.writeObject(people);
-            System.out.println("Данные сохранены!");
+            logger.info("Данные сохранены!");
         } catch(IOException e)
-        {
-            System.out.println("Ошибка!" + e.getMessage());
-        }
+        { logger.error("Ошибка записи в файл!" + e.getMessage()); }
     }
     // Загрузка из файла
     public void LoadFromFile()
@@ -170,10 +289,79 @@ public class Hospital {
         try(ObjectInputStream ois = new ObjectInputStream(new FileInputStream(FILE_NAME)))
         {
             people = (List<Person>) ois.readObject();
-            System.out.println("Данные из файла загружены!");
+            logger.info("Данные из файла загружены!");
         } catch (Exception e)
+        { logger.error("Ошибка чтения файла!" + e.getMessage()); }
+    }
+    // Выплатить зарплаты
+    public void PaySalary()
+    {
+        for(Person person : people)
         {
-            System.out.println("Ошибка! " + e.getMessage());
+            if(person instanceof Payable)
+            {
+                ((Payable) person).PaySalary();
+            }
+        }
+    }
+    // Учет зарплат
+    public void ShowTotalSalaryExpenses() {
+        double total = 0, totalNurses = 0, totalDocs = 0;
+        for (Person person : people) {
+            if (person instanceof Payable) {
+                total += ((Payable) person).CalculateSalary();
+                if(person instanceof Doctor) totalDocs += ((Payable) person).CalculateSalary();
+                else totalNurses += ((Payable) person).CalculateSalary();
+            }
+        }
+        System.out.println("Общие расходы на зарплаты: " + total + " руб.");
+        System.out.println("Расходы на зарплаты докторам: " + totalDocs + " руб.");
+        System.out.println("Расходы на зарплаты медработникам: " + totalNurses + " руб.");
+    }
+    // Статистика крутая
+    public void ShowAdvancedStats() {
+        // Подсчет количества по ролям
+        Map<String, Long> stats = people.stream()
+                .collect(Collectors.groupingBy(p -> p.getClass().getSimpleName(), Collectors.counting()));
+        System.out.println("Статистика по ролям: " + stats);
+
+        // Средний возраст через DoubleSummaryStatistics
+        DoubleSummaryStatistics ageStats = people.stream()
+                .collect(Collectors.summarizingDouble(Person::GetAge));
+        System.out.println("Средний возраст: " + ageStats.getAverage());
+
+        // 3. Топ-3 самых старых
+        System.out.println("Топ-3 долгожителя больницы ---");
+        people.stream()
+                .sorted(Comparator.comparingInt(Person::GetAge).reversed())
+                .limit(3)
+                .forEach(p -> System.out.println(p.GetName() + " (" + p.GetAge() + " лет)"));
+    }
+
+    // Учёт диагнозов
+    public void ShowTotalOfIllness() {
+        // Список всех уникальных диагнозов
+        List<String> allIllnesses = new ArrayList<>();
+        for(Person person : people)
+        {
+            if(person instanceof Patient){
+                String illness = ((Patient) person).GetIllness();
+                if(!allIllnesses.contains(illness))
+                    allIllnesses.add(illness);
+            }
+        }
+        System.out.println("Статистика по диагнозам:");
+        for(int i = 0; i < allIllnesses.size(); i++) {
+            int count = 0;
+            for (Person person : people) {
+                if(person instanceof Patient){
+                    if(((Patient) person).GetIllness().equals(allIllnesses.get(i))){
+                        count++;
+                    }
+                }
+            }
+            System.out.print("Людей с диагнозом " + allIllnesses.get(i) + ": ");
+            System.out.println(count);
         }
     }
 

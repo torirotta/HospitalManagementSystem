@@ -2,16 +2,16 @@ public class Patient extends Person{
     private String illness;
     private Doctor assignedDoctor;
     // Конструктор
-    public Patient(String name, short age, String department, String illness, Doctor assignedDoctor)
+    public Patient(String name, short age, String illness, Doctor assignedDoctor)
     {
-        super(name, age, department);
+        super(name, age);
         this.illness = illness;
         this.assignedDoctor = assignedDoctor;
     }
     @Override
     public void PrintInfo()
     {
-        System.out.println("Пациент | Имя: " + GetName() + " | Возраст: " + GetAge() + " | Отделение: " + GetDepartment() + " | Диагноз: " + illness + " | Доктор: " + assignedDoctor.GetName());
+        System.out.println("Пациент | Имя: " + GetName() + " | Возраст: " + GetAge() + " | Диагноз: " + illness + " | Доктор: " + assignedDoctor.GetName());
     }
     // Геттеры
     public String GetIllness()

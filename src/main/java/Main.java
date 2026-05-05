@@ -31,7 +31,10 @@ public class Main {
                     System.out.println("Введите опыт доктора:");
                     short experience = sc.nextShort();
                     sc.nextLine();
-                    hospital.AddPerson(new Doctor(name, age, department, specialization, experience));
+                    System.out.println("Введите зарплату доктора:");
+                    int salary = sc.nextInt();
+                    sc.nextLine();
+                    hospital.AddPerson(new Doctor(name, age, department, salary, specialization, experience));
                     System.out.println("Доктор добавлен!");
                     break;
                 }
@@ -54,7 +57,10 @@ public class Main {
                     if(choiceOfShift == 1)
                         shift = true;
                     else shift = false;
-                    hospital.AddPerson(new Nurse(name, age, department, shift));
+                    System.out.println("Введите зарплату медработника:");
+                    int salary = sc.nextInt();
+                    sc.nextLine();
+                    hospital.AddPerson(new Nurse(name, age, department, salary, shift));
                     System.out.println("Медработник добавлен!");
                     break;
                 }
@@ -66,8 +72,6 @@ public class Main {
                     System.out.println("Введите возраст пациента:");
                     short age = sc.nextShort();
                     sc.nextLine();
-                    System.out.println("Введите отделение пациента:");
-                    String department = sc.nextLine();
                     System.out.println("Введите диагноз пациента:");
                     String illness = sc.nextLine();
                     // Выбор доктора, приписанного пациенту
@@ -81,7 +85,7 @@ public class Main {
                     System.out.println("Выберите доктора, приписанного пациенту:");
                     int choiceOfDoc = sc.nextInt();
                     sc.nextLine();
-                    hospital.AddPerson(new Patient(name, age, department, illness, docs.get(choiceOfDoc-1)));
+                    hospital.AddPerson(new Patient(name, age, illness, docs.get(choiceOfDoc-1)));
                     System.out.println("Пациент добавлен!");
                     break;
                 }
@@ -192,7 +196,7 @@ public class Main {
                 }
                 case 13: // Сортировка по отделению
                 {
-                    hospital.SortByDepartment();
+                    //hospital.SortByDepartment();
                     break;
                 }
                 case 14: // Статистика по ролям
